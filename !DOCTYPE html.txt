@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruang Bersemi · Daftar event</title>
+<meta name="description" content="Bersemi bersama-sama. Daftar event Ruang Bersemi di Indramayu dan Cirebon.">
+<meta property="og:title" content="Ruang Bersemi">
+<meta property="og:description" content="Bersemi bersama-sama · Indramayu, Cirebon">
+<meta property="og:image" content="/logo.png">
+<link rel="icon" href="/logo.png">
+<style>
+:root{--hijau:#5E7D3A;--tua:#2F3D1C;--muted:#5A6B45;--bg:#E9F0DF;--kuning:#F3CB62;--garis:#C9D8B0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tua);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.w{max-width:440px;margin:0 auto;padding:32px 18px 48px;text-align:center}
+.logo{width:250px;max-width:80%;height:auto;display:block;margin:0 auto 8px}
+.tag{font-size:17px;font-weight:600;margin:0}
+.k{font-size:13px;color:var(--muted);margin:2px 0}
+.e{color:#B3261E;font-size:13px;min-height:18px;margin:2px 0}
+.wa{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:14px;background:var(--kuning);color:var(--tua);border:2px solid var(--hijau);text-decoration:none;font-weight:600;margin:18px 0 10px}
+.ig{color:var(--tua);font-size:14px}
+h2{font-size:15px;text-align:left;margin:24px 2px 8px}
+.b{background:#fff;border:1.5px solid var(--garis);border-radius:14px;padding:12px 14px;margin:0 0 10px;text-align:left;cursor:pointer;transition:border-color .15s}
+.b:hover{border-color:var(--hijau)}
+.b.on{border:2px solid var(--hijau);background:#F6FAEF}
+.b.off{opacity:.55;cursor:default}
+.row{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.row span:last-child{white-space:nowrap;font-weight:500}
+.f{background:#fff;border:1.5px solid var(--garis);border-radius:14px;padding:16px;text-align:left;display:none;margin-top:6px}
+input[type=text],input[type=tel]{width:100%;height:46px;border:1px solid var(--garis);border-radius:10px;padding:0 12px;font-size:16px;margin:10px 0 2px;background:#fff;color:var(--tua)}
+input:focus{outline:2px solid var(--hijau)}
+.cek{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;margin:14px 0 2px;cursor:pointer}
+.cek input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--hijau)}
+button{display:block;width:100%;height:48px;border:none;border-radius:12px;background:var(--hijau);color:#fff;font-size:15px;font-weight:600;cursor:pointer;margin-top:8px}
+button.sek{background:#fff;color:var(--tua);border:1.5px solid var(--hijau)}
+button:disabled{opacity:.6}
+.ok{background:#E3EFD3;color:#27500A;border-radius:10px;padding:12px}
+.kode{font-size:24px;font-weight:700;letter-spacing:1px;text-align:center}
+.demo{background:var(--kuning);font-size:12px;padding:6px;border-radius:8px;margin-bottom:16px}
+footer{font-size:12px;color:var(--muted);margin-top:24px}
+</style>
+</head>
+<body>
+<main class="w">
+  <div id="demo" class="demo" hidden>Mode demo: belum tersambung ke Sheet dan pembayaran</div>
+  <img class="logo" src="/logo.png" alt="Ruang Bersemi">
+  <p class="tag">Bersemi bersama-sama</p>
+  <p class="k">Indramayu · Cirebon</p>
+  <a class="wa" id="waTop" target="_blank" rel="noopener">Chat admin</a>
+  <a class="ig" href="https://instagram.com/ruangbersemi.id" target="_blank" rel="noopener">Instagram @ruangbersemi.id</a>
+  <h2>Event terbuka</h2>
+  <div id="evs" class="k">Memuat event…</div>
+  <div id="f" class="f"></div>
+  <footer>Data kamu dipakai hanya untuk keperluan event Ruang Bersemi.</footer>
+</main>
+<script>
+// ===== PENGATURAN =====
+const API = '';                  // URL Apps Script yang berakhiran /exec. Kosong = mode demo
+const MIDTRANS_CLIENT_KEY = '';  // Client Key dari dashboard Midtrans
+const MIDTRANS_PROD = false;     // true setelah akun production aktif
+const ADMIN = '6287830015759';
+const TEKS_SETUJU = 'Saya paham biaya pendaftaran tidak bisa dikembalikan (non-refund) jika saya tidak hadir, dengan alasan apa pun. Jika event dibatalkan oleh Ruang Bersemi, biaya dikembalikan penuh.';
+// ======================
+
+let EV = [], sel = null, wa = '';
+const $ = id => document.getElementById(id);
+const rp = v => v ? 'Rp' + Number(v).toLocaleString('id-ID') : 'Gratis';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normWa = w => { w = String(w || '').replace(/\D/g, ''); if (w.startsWith('0')) w = '62' + w.slice(1); else if (w.startsWith('8')) w = '62' + w; return w; };
+const waLink = t => `https://wa.me/${ADMIN}?text=${encodeURIComponent(t)}`;
+const tanya = k => `<p class="k" style="text-align:center;margin-top:12px">Ada kendala? <a target="_blank" rel="noopener" href="${waLink('Halo admin Ruang Bersemi, kode daftar saya ' + k + '. Saya mau tanya:')}">Chat admin</a></p>`;
+$('waTop').href = waLink('Halo admin Ruang Bersemi, saya mau tanya soal event');
+
+if (MIDTRANS_CLIENT_KEY) {
+  const s = document.createElement('script');
+  s.src = MIDTRANS_PROD ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
+  s.setAttribute('data-client-key', MIDTRANS_CLIENT_KEY);
+  document.head.appendChild(s);
+}
+
+// ---- koneksi ke Apps Script (atau data demo) ----
+async function api(action, data = {}) {
+  if (!API) return demoApi(action, data);
+  const res = action === 'events'
+    ? await fetch(API + '?action=events')
+    : await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...data }) });
+  const j = await res.json();
+  if (j && j.error) throw new Error(j.error);
+  return j;
+}
+const DEMO = {
+  events: [
+    { judul: 'Merangkai bunga kering – Jan', tanggal: 'Sab, 10 Jan 2027 · 14.00', lokasi: 'Cirebon', harga: 125000, sisa: 8 },
+    { judul: 'Journaling and tea – Jan', tanggal: 'Min, 18 Jan 2027 · 09.00', lokasi: 'Indramayu', harga: 85000, sisa: 0 },
+    { judul: 'Ngobrol santai: usaha kecil', tanggal: 'Sab, 24 Jan 2027 · 15.00', lokasi: 'Cirebon', harga: 0, sisa: 28 }
+  ],
+  nomor: ['6281234567890']
+};
+function demoApi(action, d) {
+  $('demo').hidden = false;
+  return new Promise(ok => setTimeout(() => {
+    if (action === 'events') return ok(DEMO.events);
+    if (action === 'cekNomor') return ok({ dikenal: DEMO.nomor.includes(normWa(d.wa)) });
+    const ev = DEMO.events.find(e => e.judul === d.judul); ev.sisa--; DEMO.nomor.push(normWa(d.wa));
+    ok({ kode: 'RB-' + Math.random().toString(36).slice(2, 7).toUpperCase(), status: ev.harga ? 'Menunggu pembayaran' : 'Terdaftar', payUrl: '' });
+  }, 400));
+}
+
+// ---- tampilan ----
+function muat() {
+  api('events').then(l => { EV = l; render(); })
+    .catch(() => { $('evs').textContent = 'Gagal memuat event. Coba muat ulang halaman.'; });
+}
+function render() {
+  const w = $('evs');
+  w.innerHTML = EV.length ? '' : 'Belum ada event terbuka. Pantau Instagram kami ya.';
+  EV.forEach(e => {
+    const d = document.createElement('div'), full = e.sisa <= 0;
+    d.className = 'b' + (full ? ' off' : '') + (sel && sel.judul === e.judul ? ' on' : '');
+    d.innerHTML = `<div class="row"><span>${esc(e.judul)}</span><span>${full ? 'Penuh' : rp(e.harga)}</span></div>
+      <div class="k">${esc(e.tanggal)} · ${esc(e.lokasi)}${full ? '' : ' · sisa ' + e.sisa}</div>`;
+    if (!full) d.onclick = () => { sel = e; render(); langkahNomor(); };
+    w.appendChild(d);
+  });
+}
+function form(html) { const f = $('f'); f.style.display = 'block'; f.innerHTML = html; f.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+function jalan(btn, fn) {
+  $('er').textContent = ''; btn.disabled = true; const t = btn.textContent; btn.textContent = 'Sebentar…';
+  fn().catch(err => { if ($('er')) $('er').textContent = err.message; btn.disabled = false; btn.textContent = t; });
+}
+function reset() { sel = null; render(); $('f').style.display = 'none'; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+function langkahNomor() {
+  form(`<b>${esc(sel.judul)}</b><div class="k">${esc(sel.tanggal)} · ${esc(sel.lokasi)} · ${rp(sel.harga)}</div>
+    <input type="tel" id="wa" inputmode="numeric" placeholder="Nomor WhatsApp, contoh 0812xxxx"><div class="e" id="er"></div>
+    <button id="go">Lanjut</button>`);
+  $('wa').oninput = () => $('er').textContent = '';
+  $('go').onclick = () => {
+    if (!/^628\d{7,12}$/.test(normWa($('wa').value))) { $('er').textContent = 'Nomor WhatsApp belum valid'; return; }
+    jalan($('go'), () => api('cekNomor', { wa: $('wa').value }).then(r => { wa = $('wa').value; langkahData(!r.dikenal); }));
+  };
+}
+function langkahData(baru) {
+  const bayar = sel.harga > 0;
+  form(`<b>${baru ? 'Pertama kali ikut? Salam kenal' : 'Nomor kamu sudah tercatat'}</b>
+    <div class="k">${baru ? 'Cukup sekali. Event berikutnya tinggal isi nomor.' : esc(sel.judul) + ' · ' + rp(sel.harga)}</div>
+    ${baru ? '<input type="text" id="nm" placeholder="Nama lengkap" autocomplete="name"><input type="text" id="al" placeholder="Alamat" autocomplete="street-address">' : ''}
+    ${bayar ? `<label class="cek"><input type="checkbox" id="ok"><span>${TEKS_SETUJU}</span></label>` : ''}
+    <div class="e" id="er"></div><button id="go">${bayar ? 'Daftar dan bayar' : 'Daftar'}</button>`);
+  ['nm', 'al', 'ok'].forEach(i => { if ($(i)) $(i).oninput = $(i).onchange = () => $('er').textContent = ''; });
+  $('go').onclick = () => {
+    const nama = baru ? $('nm').value.trim() : '', alamat = baru ? $('al').value.trim() : '';
+    if (baru && (!nama || !alamat)) { $('er').textContent = 'Isi nama dan alamat dulu'; return; }
+    if (bayar && !$('ok').checked) { $('er').textContent = 'Centang persetujuan dulu ya'; return; }
+    jalan($('go'), () => api('daftar', { judul: sel.judul, wa, nama, alamat, setuju: bayar }).then(tampilBayar));
+  };
+}
+function tampilBayar(r) {
+  if (r.status !== 'Menunggu pembayaran') return selesai(r.kode, false);
+  form(`<div class="k" style="text-align:center">Kode daftar</div><div class="kode">${esc(r.kode)}</div>
+    <p style="text-align:center">Bayar ${rp(sel.harga)} lewat QRIS dalam 30 menit.</p>
+    <button id="pay">Bayar sekarang</button><div class="e" id="er"></div>${tanya(r.kode)}`);
+  const token = (r.payUrl || '').split('/').pop();
+  $('pay').onclick = () => {
+    if (!API) return selesai(r.kode, true); // mode demo
+    if (window.snap && token) {
+      window.snap.pay(token, {
+        onSuccess: () => selesai(r.kode, true),
+        onPending: () => { $('er').textContent = 'Menunggu pembayaran. Selesaikan scan QRIS-nya ya.'; },
+        onError: () => { $('er').textContent = 'Pembayaran gagal, coba lagi'; },
+        onClose: () => {}
+      });
+    } else if (r.payUrl) location.href = r.payUrl;
+  };
+  muat();
+}
+function selesai(kode, lunas) {
+  form(`<div class="ok">${lunas ? 'Pembayaran diterima. ' : ''}Kamu terdaftar di <b>${esc(sel.judul)}</b>. Kode: <b>${esc(kode)}</b>. Sampai ketemu.</div>
+    <button class="sek" id="lagi">Daftar event lain</button>${tanya(kode)}`);
+  $('lagi').onclick = reset;
+  muat();
+}
+muat();
+</script>
+</body>
+</html>
